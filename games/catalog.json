@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "repo": "AlexaGabriel/Games_esp",
+  "branch": "main",
+  "games": [
+    {
+      "id": "bit-dungeon",
+      "slug": "bit-dungeon",
+      "folderPath": "games/bit-dungeon",
+      "folderUrl": "https://github.com/AlexaGabriel/Games_esp/tree/main/games/bit-dungeon",
+      "title": "BIT-DUNGEON",
+      "description": "Rogue-lite de masmorra em 128x64: sobreviva, colete ouro e compre upgrades permanentes.",
+      "version": "1.0.0",
+      "author": "Alexandre Gabriel",
+      "tags": [
+        "rogue-lite",
+        "dungeon",
+        "arcade",
+        "retro"
+      ],
+      "controls": [
+        "UP",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "A",
+        "B",
+        "START"
+      ],
+      "lua": {
+        "name": "bit_dungeon.lua",
+        "path": "games/bit-dungeon/bit_dungeon.lua",
+        "rawUrl": "https://raw.githubusercontent.com/AlexaGabriel/Games_esp/main/games/bit-dungeon/bit_dungeon.lua",
+        "htmlUrl": "https://github.com/AlexaGabriel/Games_esp/blob/main/games/bit-dungeon/bit_dungeon.lua",
+        "size": 44765
+      },
+      "cover": {
+        "path": null,
+        "remoteUrl": null
+      },
+      "doc": {
+        "name": "bit-dungeon.md",
+        "path": "docs/jogos/bit-dungeon.md",
+        "rawUrl": "https://raw.githubusercontent.com/AlexaGabriel/Games_esp/main/docs/jogos/bit-dungeon.md",
+        "htmlUrl": "https://github.com/AlexaGabriel/Games_esp/blob/main/docs/jogos/bit-dungeon.md",
+        "sha": "c16ce485637bc1afd8e16d86d99ffdea1b698abb",
+        "isReadme": false,
+        "exists": true,
+        "markdown": "# Bit-Dungeon\n\n## Ficha técnica\n\n- Tela: 128x64 monocromática.\n- Sala: x 0–127, y 11–59 (largura 128, altura 49).\n- Jogador: raio 3, velocidade 64 px/s.\n- Dash: 230 px/s por 0.14 s; recarga inicial 1.10 s, reduzida 0.12 s por nível, mínimo 0.45 s.\n- Ataque: arco frontal, cooldown 0.24 s, animação de 0.12 s.\n- Invencibilidade: 0.9 s (o dash também garante invencibilidade durante a animação).\n- Vida base: 3; máximo 8 com upgrades (3 + até 5 níveis).\n- Espada inicial: 1; aumenta com o upgrade.\n- Progressão: andares, ouro, upgrades permanentes e melhor andar.\n- Boss: a cada 5 andares.\n\n## Fluxo\n\n`TITLE` → `CAMP` → `DUNGEON` → `GAME_OVER` → `CAMP` ou `TITLE`.\n\n## Controles\n\n| Contexto | Entrada | Ação |\n|---|---|---|\n| Dungeon | setas | move |\n| Dungeon | A | ataca com a espada |\n| Dungeon | B | dash na direção do movimento/última direção |\n| Camp | UP / DOWN | seleciona HP+, SWORD ou DASH |\n| Camp | A | compra o upgrade selecionado |\n| Camp | B | volta ao título |\n| Camp | START | começa a run |\n| Game over | A / START | vai ao acampamento |\n| Game over | B | volta ao título |\n\n## Laço de jogo\n\n1. `init()` carrega `gold`, `best_floor` e os níveis de upgrade; valida valores; pré-aloca inimigos, projéteis, partículas, obstáculos e baús; desenha o título.\n2. A/START no título abre o acampamento.\n3. No acampamento, o jogador compra upgrades com o ouro acumulado. Cada upgrade tem até 5 níveis e custo crescente.\n4. START começa a run: vida e espada são recalculadas a partir dos upgrades, o andar 1 é gerado e o estado muda para `DUNGEON`.\n5. Cada andar tem:\n   - 2 + floor(andar)/2 pilares de 8x8, no máximo 4, posicionados entre 10 pontos candidatos;\n   - 1 ou 2 baús;\n   - inimigos: 2 + floor(andar)/2 (máx. 6), exceto boss em andares múltiplos de 5.\n6. Slimes perseguem e pulam; arqueros mantêm distância e disparam projéteis; o boss tem fases de aproximação, carregamento, investida e recuperação.\n7. O ataque acerta inimigos em semicírculo frontal; inimigos mortos dropam ouro.\n8. Baús abrem por contato e dão ouro.\n9. Com a sala limpa, um portal abre no centro após 0.45 s. Ao tocá-lo, o jogador sobe 1 de vida (se não estiver no máximo), desce um andar e atualiza o melhor andar.\n10. Com 0 HP, entra em `GAME_OVER`, salva o ouro total e o melhor andar.\n11. No game over, A/START volta ao acampamento e B ao título.\n\n### Inimigos e recompensas\n\n| Inimigo | Comportamento | Vida | Recompensa |\n|---|---|---|---|\n| Slime | persegue e salta | 2 + floor(andar/4) | 1–2 |\n| Arqueiro | mantém distância e atira | 2 + floor(andar/3) | 2–3 |\n| Boss | aproximação, carregamento, investida | 8 + andar*2 + floor(andar/5)*2 | 8 + andar + 0–2 |\n\n### Upgrades\n\n| Upgrade | Custo | Efeito |\n|---|---|---|\n| HP+ | 8 + 6*atual | +1 vida máxima |\n| SWORD | 10 + 8*atual | +1 dano |\n| DASH | 9 + 7*atual | −0.12 s de recarga de dash |\n\nTodos têm máximo de 5 níveis.\n\n## Recriações das telas\n\n### Acampamento\n\n```text\n┌────────────────────────────────┐\n│CAMP              G 120   BEST 7│\n│────────────────────────────────│\n│          UPGRADES              │\n│   > HP+  Lv 2  C 20            │\n│     SWORD Lv 1  C 18           │\n│       DASH  Lv 0  C 9          │\n│                                │\n│                                │\n│ A:BUY B:BACK START:GO          │\n└────────────────────────────────┘\n```\n\n### Dungeon\n\n```text\n┌────────────────────────────────┐\n│HP ██ ██ ██   F3   G 145        │\n│────────────────────────────────│\n│    ████                        │\n│                  ◇             │\n│        ▲                ▓      │\n│                          ▓     │\n│             ( )    ●           │\n│            <>                  │\n│        ▓███                    │\n│                                │\n│                                │\n│                                │\n│                                │\n│                                │\n│  [========]                    │\n└────────────────────────────────┘\n```\n\nLegenda: `<>` jogador, `◇` baú, `▲` slime, `●` projétil, `▓` pilar, `( )` portal, `[====]` barra de recarga do dash. O HUD mostra HP, andar e ouro; um boss adicionalmente mostra uma barra de vida no topo.\n\n### Game over\n\n```text\n┌────────────────────────────────┐\n│          GAME OVER             │\n│          FLOOR 7               │\n│          GOLD +120             │\n│          BEST 7                │\n│  A/START:CAMP B:TITLE          │\n└────────────────────────────────┘\n```\n\n## Customização\n\n- Constantes de combate: `HP_BASE`, `UP_MAX`, `PLAYER_SPEED`, `DASH_SPEED`, `DASH_DURATION`, `DASH_CD_BASE`, `DASH_CD_STEP`, `ATTACK_CD`, `INVULN_TIME`.\n- Custos e rótulos em `hp_cost()`, `dmg_cost()`, `dash_cost()` e `format_upgrade()`.\n- Geração de andares em `start_floor()` (pilares, baús, quantidade e composição de inimigos).\n- IA e vidas em `update_slime()`, `update_archer()`, `update_boss()` e `spawn_enemy()`.\n- Recompensas em `kill_enemy()` e no baú (`4 + floor*2 + random(0, 2)`).\n- Tamanho da sala e posições dos pilares em `ROOM_L/R/T/B` e `PILLAR_CX/CY`.\n"
+      }
+    },
+    {
+      "id": "gp-apex",
+      "slug": "gp-apex",
+      "folderPath": "games/gp-apex",
+      "folderUrl": "https://github.com/AlexaGabriel/Games_esp/tree/main/games/gp-apex",
+      "title": "GP APEX F1",
+      "description": "Corrida estilo Formula 1 em 128x64: 3 voltas, 5 rivais, largada com luzes, ERS, DRS, curvas, zebras e melhor volta salva.",
+      "version": "1.0.0",
+      "author": "Alexandre Gabriel",
+      "tags": [
+        "racing",
+        "formula1",
+        "f1",
+        "arcade",
+        "retro"
+      ],
+      "controls": [
+        "UP",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "A",
+        "B",
+        "START"
+      ],
+      "lua": {
+        "name": "gp_apex.lua",
+        "path": "games/gp-apex/gp_apex.lua",
+        "rawUrl": "https://raw.githubusercontent.com/AlexaGabriel/Games_esp/main/games/gp-apex/gp_apex.lua",
+        "htmlUrl": "https://github.com/AlexaGabriel/Games_esp/blob/main/games/gp-apex/gp_apex.lua",
+        "size": 21462
+      },
+      "cover": {
+        "path": null,
+        "remoteUrl": null
+      },
+      "doc": {
+        "name": "gp-apex.md",
+        "path": "docs/jogos/gp-apex.md",
+        "rawUrl": "https://raw.githubusercontent.com/AlexaGabriel/Games_esp/main/docs/jogos/gp-apex.md",
+        "htmlUrl": "https://github.com/AlexaGabriel/Games_esp/blob/main/docs/jogos/gp-apex.md",
+        "sha": "826c49273769eedae5e67dd93c08c2e253576e75",
+        "isReadme": false,
+        "exists": true,
+        "markdown": "# GP Apex F1\n\n## Ficha técnica\n\n- Tela: 128x64 monocromática, com estética de pista/rodovia.\n- Volta: 1350 m; 3 voltas; 5 rivais (6 carros no total).\n- Velocidade máxima: 290 km/h.\n- Largada: 5 luzes, cada uma a 0.55 s; pausa aleatória de 0.6–1.2 s; depois `GO!` por 0.9 s.\n- DRS: 3 s, +16 km/h de velocidade máxima, aceleração 1.12x, recarga 0.9 s. Só em reta, acima de 100 km/h, com rival a menos de 34 m.\n- Melhor volta da corrida é salva em `best_lap_ms`.\n- Posição final e tempo total exibidos na tela de chegada.\n\n## Controles\n\n| Entrada | Ação |\n|---|---|\n| A | acelera |\n| DOWN | freia |\n| LEFT / RIGHT | esterça |\n| B | ativa DRS (quando disponível) |\n| START | pausa/continua |\n\n## Estados\n\n- `TITLE`: título, melhor volta, carro e instruções.\n- `GRID`: luzes de largada.\n- `RACE`: corrida.\n- `PAUSED`: overlay de pausa.\n- `FINISH`: resultado final.\n\n## Laço de jogo\n\n1. `init()` carrega `best_lap_ms` e desenha o título.\n2. A/START no título inicia a largada.\n3. Em `GRID`, as luzes acendem uma a cada 0.55 s; após a última, há uma pausa aleatória. A partida começa com 50 km/h se A estiver segurado, senão 10 km/h.\n4. Em `RACE`, a física atualiza velocidade, lateral/esterço, força centrífuga, off-road e colisões com rivais.\n5. O DRS só fica disponível em reta, com velocidade suficiente e rival à frente; acioná-lo aumenta o limite de velocidade e a aceleração.\n6. Cada volta é cronometrada; a melhor volta da corrida é atualizada e, se for a melhor histórica, salva em `best_lap_ms`.\n7. Ao completar 3 voltas, o estado vai para `FINISH`; a posição é calculada por distância.\n8. START pausa; START novamente retoma.\n9. No fim, A/START recomeça e B volta ao título.\n\nA IA dos rivais reduz a velocidade em curvas e mantém posições na grid. Colisões empurram o jogador, reduzem velocidade e causam tremor. Ultrapassar a muro/barreira gera perda de velocidade e retorno ao limite.\n\n## Recriações das telas\n\n### Título\n\n```text\n┌────────────────────────────────┐\n│▩▩                        ▩▩    │\n│          GP APEX               │\n│      MELHOR 1:23.4             │\n│          [F1]                  │\n│      A:ACEL B:DRS              │\n│   DOWN:FREIO SETAS:DIR         │\n│      START:CORRER              │\n└────────────────────────────────┘\n```\n\n### Largada\n\n```text\n┌────────────────────────────────┐\n│         LARGADA F1             │\n│                                │\n│     ●     ●     ●     ●   ●    │\n│                                │\n│       LUZES ACENDENDO          │\n│                                │\n│        A: ACELERAR             │\n└────────────────────────────────┘\n```\n\nA mensagem muda para `PREPARE-SE` quando as cinco luzes já acenderam.\n\n### Corrida\n\n```text\n┌────────────────────────────────┐\n│P1 L2 195 1:23.4        DRS>    │\n│                                │\n│        ░░░░░░░░░░░░░░░░        │\n│      ░░░░░░░░░░░░░░░░░░░░      │\n│    ░░░░░░░░░░░░░░░░░░░░░░░░    │\n│   ░░░░░░░░░░░░░░░░░░░░░░░░░░   │\n│    ░░░░░░░░░░░░░░░░░░░░░░░░    │\n│      ░░░░░░░░░░░░░░░░░░░░      │\n│        ░░░░░░░░░░░░░░░░        │\n│         ░░[F1]░░░░░░░░         │\n│        ░░░░░░░░░░░░░░░░        │\n│      ░░░░░░░░░░░░░░░░░░░░      │\n│    ░░░░░░░░░░░░░░░░░░░░░░░░    │\n│  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░  │\n└────────────────────────────────┘\n```\n\nO HUD mostra posição, volta, velocidade arredondada e tempo da volta. `DRS>` indica DRS ativo; `DRS` piscando indica disponível; `GO!` aparece após a largada.\n\n### Chegada\n\n```text\n┌────────────────────────────────┐\n│        VITORIA! P1             │\n│        POSICAO P1/6            │\n│        TEMPO 3:45.2            │\n│        MELHOR VOLTA 1:12.8     │\n│        NOVO RECORDE!           │\n│      A:CORRER B:MENU           │\n└────────────────────────────────┘\n```\n\nPara 2º/3º lugar, o título muda para `PODIO P2` / `PODIO P3`; caso contrário, `RACE FINAL`.\n\n## Customização\n\n- Tabela `C`: largura da pista, comprimento de volta, número de voltas, velocidade, aceleração, freio, esterço, centrífuga, DRS, contato e parâmetros da IA.\n- Formato da pista em `center_m()` e `track_turn()`.\n- Grid e rivais em `reset_cars()` (quantidade e posições).\n- Largada e `GO!` em `update_grid()` e `update_race()`.\n- Posição e tempo em `compute_pos()`, `finish_race()` e `draw_finish()`.\n- Persistência: `best_lap_ms` em `init()` e `update_race()`.\n"
+      }
+    },
+    {
+      "id": "neon-rush",
+      "slug": "neon-rush",
+      "folderPath": "games/neon-rush",
+      "folderUrl": "https://github.com/AlexaGabriel/Games_esp/tree/main/games/neon-rush",
+      "title": "NEON RUSH",
+      "description": "Runner de gravidade em 128x64: alterne entre teto e chao, colete orbs, use o PHASE e sobreviva em alta velocidade.",
+      "version": "1.0.0",
+      "author": "Alexandre Gabriel",
+      "tags": [
+        "runner",
+        "arcade",
+        "neon",
+        "retro"
+      ],
+      "controls": [
+        "UP",
+        "DOWN",
+        "A",
+        "B",
+        "START"
+      ],
+      "lua": {
+        "name": "neon_rush.lua",
+        "path": "games/neon-rush/neon_rush.lua",
+        "rawUrl": "https://raw.githubusercontent.com/AlexaGabriel/Games_esp/main/games/neon-rush/neon_rush.lua",
+        "htmlUrl": "https://github.com/AlexaGabriel/Games_esp/blob/main/games/neon-rush/neon_rush.lua",
+        "size": 27690
+      },
+      "cover": {
+        "path": null,
+        "remoteUrl": null
+      },
+      "doc": {
+        "name": "neon-rush.md",
+        "path": "docs/jogos/neon-rush.md",
+        "rawUrl": "https://raw.githubusercontent.com/AlexaGabriel/Games_esp/main/docs/jogos/neon-rush.md",
+        "htmlUrl": "https://github.com/AlexaGabriel/Games_esp/blob/main/docs/jogos/neon-rush.md",
+        "sha": "df56fbbe2dc6f23a7fcd6f5f17f65cf364fbfe91",
+        "isReadme": false,
+        "exists": true,
+        "markdown": "# Neon Rush\n\n## Ficha técnica\n\n- Tela: 128x64 monocromática.\n- Runner de gravidade: a nave fica em x=22 e alterna entre a pista de cima (y≈16) e a de baixo (y≈58).\n- Velocidade: base 82 px/s, máxima 190 px/s; aumenta com a distância.\n- Vida: 3 corações.\n- PHASE: 0.45 s de duração, 2.4 s de recarga; orbs reduzem a recarga em 0.35 s.\n- Orbs: valem 10 pontos multiplicados pelo combo (máximo 9); o combo dura 4 s.\n- Setores: a cada 250 unidades de distância.\n- Pontuação: acompanha a distância percorrida.\n\n## Controles\n\n| Entrada | Ação |\n|---|---|\n| A | alterna a gravidade |\n| UP | vai para a pista de cima |\n| DOWN | vai para a pista de baixo |\n| B | ativa o PHASE |\n| START | pausa/continua |\n\n## Estados\n\n- `TITLE`: título, recorde, demonstração e instruções.\n- `PLAYING`: runner, obstáculos, orbs, partículas e HUD.\n- `PAUSED`: overlay de pausa.\n- `GAMEOVER`: resultado, recorde e opção de reiniciar.\n\n## Laço de jogo\n\n1. `init()` carrega `high_score` e inicializa arrays pré-alocados de obstáculos, orbs, partículas e estrelas.\n2. A/START ou START começa a partida.\n3. O mundo rola para a esquerda com a velocidade atual. A velocidade cresce com a distância até o máximo.\n4. A gravidade e a velocidade vertical da nave são atualizados a cada frame; a nave fica presa nas faixas de cima ou baixo.\n5. Obstáculos são paredes sólidas e minas flutuantes. Orbs aparecem em faixas seguras.\n6. Colisão com obstáculo reduz 1 HP, zera o combo e aplica 1.4 s de invencibilidade. Com 0 HP, termina a partida.\n7. PHASE anula colisões por 0.45 s e desenha um aura.\n8. Ao pegar um orb, o score sobe, o combo aumenta (máximo 9) e a recarga do PHASE diminui.\n9. O combo cai para 1 após 4 s sem orbs.\n10. O recorde é salvo ao finalizar se a pontuação for maior.\n11. START pausa; START novamente retoma.\n\nA tela inclui estrelas em parallax, trilhos, partículas, explosão na morte, tremor de tela e banner de setor.\n\n## Recriações das telas\n\n### Título\n\n```text\n┌────────────────────────────────┐\n│                                │\n│          NEON RUSH             │\n│       GRAVITY RUNNER           │\n│          HI 00000              │\n│    <>                          │\n│      A:FLIP B:PHASE            │\n│      PRESS A / START           │\n│                                │\n└────────────────────────────────┘\n```\n\n### Jogando\n\n```text\n┌────────────────────────────────┐\n│SCORE 00123   x4  ♥♥♥      B    │\n│  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓   │\n│                                │\n│              ██                │\n│              ██   ◆   ◆        │\n│              ██   ◆   ◆        │\n│                                │\n│                                │\n│        <>▓▓                    │\n│                                │\n│                                │\n│                                │\n│                                │\n│  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓   │\n└────────────────────────────────┘\n```\n\nLegenda: `<>` nave, `◆` orb, `▓` parede/trilho, `♥` coração. O HUD traz score, combo, corações, indicador `B` e a barra de recarga do PHASE no canto superior direito.\n\n### Pausa / fim de jogo\n\n```text\n┌────────────────────────────────┐\n│                                │\n│           PAUSED               │\n│       START: RESUME            │\n│      A:FLIP B:PHASE            │\n│                                │\n│                                │\n│                                │\n│                                │\n│                                │\n│                                │\n└────────────────────────────────┘\n```\n\nNo game over, a tela mostra `GAME OVER`, a pontuação, o recorde e, se aplicável, `NEW RECORD!`.\n\n## Customização\n\n- `GRAV_ACCEL`, `MAX_FALL`: física da gravidade.\n- `BASE_SPEED`, `MAX_SPEED`, `SPEED_GAIN`, `DIST_SCALE`: velocidade e pontuação.\n- `PHASE_TIME`, `PHASE_CD`, `PHASE_ORB_CD`: PHASE.\n- `MAX_HP`, `ORB_VALUE`, `COMBO_TIME`, `MAX_COMBO`: vida, orbs e combo.\n- `SECTOR_LEN`: frequência dos banners de setor.\n- `spawn_pattern()`: probabilidades e formatos dos obstáculos por nível de dificuldade.\n- Posição da nave (`PLAYER_X`), faixas (`LANE_CEIL`, `LANE_FLOOR`) e limites do teto/chão.\n"
+      }
+    },
+    {
+      "id": "snake",
+      "slug": "snake",
+      "folderPath": "games/snake",
+      "folderUrl": "https://github.com/AlexaGabriel/Games_esp/tree/main/games/snake",
+      "title": "Snake",
+      "description": "O clássico Snake em 128x64: coma frutas, cresça e bata o recorde.",
+      "version": "1.0.0",
+      "author": "Alexandre Gabriel",
+      "tags": [
+        "arcade",
+        "retro",
+        "snake"
+      ],
+      "controls": [
+        "UP",
+        "DOWN",
+        "LEFT",
+        "RIGHT",
+        "A",
+        "START"
+      ],
+      "lua": {
+        "name": "snake.lua",
+        "path": "games/snake/snake.lua",
+        "rawUrl": "https://raw.githubusercontent.com/AlexaGabriel/Games_esp/main/games/snake/snake.lua",
+        "htmlUrl": "https://github.com/AlexaGabriel/Games_esp/blob/main/games/snake/snake.lua",
+        "size": 8152
+      },
+      "cover": {
+        "path": null,
+        "remoteUrl": null
+      },
+      "doc": {
+        "name": "snake.md",
+        "path": "docs/jogos/snake.md",
+        "rawUrl": "https://raw.githubusercontent.com/AlexaGabriel/Games_esp/main/docs/jogos/snake.md",
+        "htmlUrl": "https://github.com/AlexaGabriel/Games_esp/blob/main/docs/jogos/snake.md",
+        "sha": "e2cfd86d5478655e78fa58a3f53278ee3335b1f8",
+        "isReadme": false,
+        "exists": true,
+        "markdown": "# Snake\n\n## Ficha técnica\n\n- Tela: 128x64 monocromática.\n- Grade: 32x16 células de 4 px.\n- HUD: 8 px de altura (duas linhas de grade).\n- Área útil: 32x14 = 448 células.\n- Velocidade: 0.18 s por passo inicial; mínimo de 0.07 s; acelera 0.004 s a cada fruta.\n- Cobra inicial: 3 segmentos.\n- Pontuação: +1 por fruta.\n- Vitória: preencher as 448 células.\n\n## Controles\n\n| Entrada | Ação |\n|---|---|\n| UP / DOWN / LEFT / RIGHT | muda a direção (sem curva de 180°) |\n| A / START | inicia a partida e reinicia após game over |\n\n## Estados\n\n- `MENU`: tela inicial, recorde e instrução.\n- `PLAYING`: movimento por passos, colisões, fruta e pontuação.\n- `GAMEOVER`: resultado, recorde e opção de reiniciar.\n\n## Laço de jogo\n\n1. `init()` carrega `high_score`, zera a partida e desenha o menu.\n2. A/START chama `reset_game()`: cobra de 3 segmentos na linha central, fruta sorteada, velocidade inicial.\n3. Em `PLAYING`, as setas definem uma direção pendente. A direção só é aplicada no passo, evitando voltas de 180°.\n4. Um temporizador acumula `dt` e chama `step_snake()` a cada intervalo.\n5. O passo calcula a nova cabeça. Borda ou colisão com o corpo encerra a partida.\n6. Se a cabeça chega à fruta, a cobra cresce, o score sobe, a velocidade aumenta e uma nova fruta é sorteada.\n7. Ao ultrapassar o recorde, `high_score` é salvo com `save_data`.\n8. Em `GAMEOVER`, A/START reinicia.\n\n## Recriações das telas\n\n### Menu\n\n```text\n┌────────────────────────────────┐\n│                                │\n│              SNAKE             │\n│                                │\n│              HI 0              │\n│                                │\n│          PRESS A/START         │\n│   ██████                       │\n│                                │\n└────────────────────────────────┘\n```\n\n### Jogando\n\n```text\n┌────────────────────────────────┐\n│SCORE 00000        HI 00000     │\n│────────────────────────────────│\n│                                │\n│                                │\n│                                │\n│                                │\n│                                │\n│                                │\n│                                │\n│               ████████ •       │\n│                                │\n│                                │\n│                                │\n│                                │\n│                                │\n└────────────────────────────────┘\n```\n\n`•` representa a fruta. As células da cobra têm 4x4 px.\n\n### Game over\n\n```text\n┌────────────────────────────────┐\n│                                │\n│          GAME OVER             │\n│                                │\n│                                │\n│          SCORE 000123          │\n│          HI 000456             │\n│                                │\n│                                │\n│          A/START RETRY         │\n│                                │\n└────────────────────────────────┘\n```\n\nSe a cobra preencher a tabela, a mensagem muda para `YOU WIN!`.\n\n## Customização\n\n- `BASE_INTERVAL`, `MIN_INTERVAL` e `SPEED_STEP`: ritmo e aceleração.\n- Tamanho inicial da cobra e posição inicial em `reset_game()`.\n- Valor da pontuação por fruta: hoje `score = score + 1`.\n- Posição do HUD (`draw_text(2, 0, ...)`, `draw_text(80, 0, ...)`) e da linha divisória (`draw_rect(0, HUD_H - 1, 128, 1, true)`).\n- Cores não existem; a tela é monocromática. Use formas, posições e animações para diferenciar elementos.\n"
+      }
+    }
+  ]
+}
