@@ -1,0 +1,10 @@
+{
+  "id": "bit-dungeon",
+  "name": "BIT-DUNGEON",
+  "version": "1.0.0",
+  "author": "Alexandre Gabriel",
+  "description": "Rogue-lite de masmorra em 128x64: sobreviva, colete ouro e compre upgrades permanentes.",
+  "entry": "games/bit-dungeon/bit_dungeon.lua",
+  "controls": ["UP", "DOWN", "LEFT", "RIGHT", "A", "B", "START"],
+  "tags": ["rogue-lite", "dungeon", "arcade", "retro"]
+}

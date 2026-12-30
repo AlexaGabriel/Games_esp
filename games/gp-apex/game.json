@@ -1,0 +1,10 @@
+{
+  "id": "gp-apex",
+  "name": "GP APEX F1",
+  "version": "1.0.0",
+  "author": "Alexandre Gabriel",
+  "description": "Corrida estilo Formula 1 em 128x64: 3 voltas, 5 rivais, largada com luzes, ERS, DRS, curvas, zebras e melhor volta salva.",
+  "entry": "games/gp-apex/gp_apex.lua",
+  "controls": ["UP", "DOWN", "LEFT", "RIGHT", "A", "B", "START"],
+  "tags": ["racing", "formula1", "f1", "arcade", "retro"]
+}

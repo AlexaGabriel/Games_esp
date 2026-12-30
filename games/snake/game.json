@@ -1,0 +1,10 @@
+{
+  "id": "snake",
+  "name": "Snake",
+  "version": "1.0.0",
+  "author": "Alexandre Gabriel",
+  "description": "O clássico Snake em 128x64: coma frutas, cresça e bata o recorde.",
+  "entry": "games/snake/snake.lua",
+  "controls": ["UP", "DOWN", "LEFT", "RIGHT", "A", "START"],
+  "tags": ["arcade", "retro", "snake"]
+}

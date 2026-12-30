@@ -1,0 +1,10 @@
+{
+  "id": "neon-rush",
+  "name": "NEON RUSH",
+  "version": "1.0.0",
+  "author": "Alexandre Gabriel",
+  "description": "Runner de gravidade em 128x64: alterne entre teto e chao, colete orbs, use o PHASE e sobreviva em alta velocidade.",
+  "entry": "games/neon-rush/neon_rush.lua",
+  "controls": ["UP", "DOWN", "A", "B", "START"],
+  "tags": ["runner", "arcade", "neon", "retro"]
+}
